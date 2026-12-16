@@ -456,7 +456,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hw i{width:28px;height:28px;background:center/contain no-repeat}
 .hw em{font-style:normal;color:var(--dim);font-size:12.5px}
 .hpts,.hpz{text-align:right;font-family:var(--disp);font-weight:800;font-size:19px;color:var(--live)}
-.hpz{color:var(--gold)}
+.hpz{color:var(--gold);white-space:nowrap}
 .hpz small{font-size:11px;margin-left:2px}
 .chev svg{width:16px;height:16px;color:var(--dim);transition:transform .2s}
 .hr--open .chev svg{transform:rotate(90deg)}
@@ -498,7 +498,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dock .cta{height:58px;font-size:28px}
 .dock .cta--off{font-size:20px}
 .dock .cta__note{margin-top:6px}
-.lobby--m{padding-bottom:140px}
+.lobby--m{padding-bottom:164px}
 .playbar--m .weapons{margin-top:0!important;padding-top:0!important;border-top:0!important}
 .lobby--d .wtile{aspect-ratio:auto;height:104px}
 .top{position:relative;z-index:5;background:linear-gradient(180deg,rgba(0,0,0,.36) 0%,rgba(0,0,0,.24) 100%);border-bottom:1px solid rgba(255,255,255,.07)}
@@ -532,6 +532,29 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* upsell + top bar locked to the top while the lobby scrolls */
 .pinned{position:sticky;top:0;z-index:8}
 .pinned .top{-webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1)}
+/* leaderboard tournament navigation */
+.lbnav{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:8px;margin-top:10px;padding:6px;border-radius:14px;background:rgba(2,14,38,.55);border:1px solid var(--line)}
+.lbnav__b{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line-2);background:rgba(255,255,255,.06);color:#fff;transition:background .15s}
+.lbnav__b:hover:not(:disabled){background:rgba(86,228,255,.18);border-color:rgba(86,228,255,.5)}
+.lbnav__b:disabled{opacity:.3;cursor:not-allowed}
+.lbnav__b svg{width:18px;height:18px}
+.lbnav__c{text-align:center;min-width:0;line-height:1.25}
+.lbnav__c b{display:block;font-family:var(--disp);font-weight:800;font-size:17px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbnav__s{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.lbnav__s .dot{width:7px;height:7px}
+.lbnav__s--live{color:var(--live)}
+.lbnav__s--upcoming{color:var(--gold)}
+.lb__back{margin-left:auto;border:1px solid rgba(86,228,255,.5);background:rgba(86,228,255,.14);color:#fff;font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.lbempty{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;padding:40px 18px;color:var(--muted);font-size:13px;line-height:1.45;min-height:180px}
+.lbempty b{font-family:var(--disp);font-weight:800;font-size:20px;color:var(--gold);letter-spacing:.02em}
+.slot{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color .15s,background .15s,opacity .15s}
+.slot:hover{border-color:var(--line-2);opacity:1}
+.slot--sel{opacity:1!important;border-color:rgba(255,200,58,.85)!important;box-shadow:0 0 0 1px rgba(255,200,58,.45),0 6px 18px -8px rgba(255,170,40,.6)}
+.tt__l li{list-style:none}
+.clock__ended{font-family:var(--disp);font-weight:800;font-size:30px;line-height:1;text-transform:uppercase;color:var(--muted);padding:6px 14px;border-radius:10px;background:rgba(2,14,38,.6);border:1px solid var(--line)}
+.clock__when{font-size:11px;color:var(--dim)}
+.cta__back{display:block;margin:2px auto 0;border:0;background:none;color:var(--aqua);font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.dock .cta__back{margin-top:6px}
 /* rules sheet */
 
 .sheet{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(1,8,24,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fade .2s ease}
@@ -626,7 +649,7 @@ const WEAPONS = [
   {id:'archer',  name:'Archer',  cat:'blue', catName:'Disruption', effect:"Locks a chosen opponent's middle reel for 10 seconds."},
   {id:'shield',  name:'Shield',  cat:'gold', catName:'Defensive',  effect:"Blocks all attacks on you for 10 seconds."},
 ];
-const state = { phase:'live', joined:true, view:'desktop', tab:'top', more:false, weapon:'raid', menu:false, modal:null, htab:'battles', hrow:5, fsToday:6425, rules:false };
+const state = { phase:'live', joined:true, view:'desktop', tab:'top', more:false, lbOff:0, weapon:'raid', menu:false, modal:null, htab:'battles', hrow:5, fsToday:6425, rules:false };
 const moves = {}; // id -> {dir, until}
 
 /* ============================================================
@@ -647,16 +670,48 @@ const ICON = {
   gift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7S10.5 3 8 3.8 9 7 12 7zM12 7s1.5-4 4-3.2S15 7 12 7z"/></svg>',
   exit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  chevl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg>',
   chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>',
   players:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>',
   trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8.5 20h7l-.8-3h-5.4z"/></svg>',
 };
-function board(){
-  if(state.phase === 'upcoming') return LAST.filter(p=>!p.you || state.joined).sort((a,b)=>b.pts-a.pts);
-  const list = PLAYERS.slice();
-  if(state.joined) list.push(ME);
-  return list.sort((a,b)=>b.pts-a.pts);
+/* ---------- leaderboard navigation: previous / current / next tournament ---------- */
+const LB_MIN = -6, LB_MAX = 2;                        // two days back, up to two ahead (rest of today)
+const MY_PAST_RANKS = [14, 37, 8, 52, 3, 21];         // your finish in the last 6 tournaments (demo)
+function slotAt(o){
+  let idx = curSlot() + o, day = Math.floor(idx / SLOTS.length);
+  idx = ((idx % SLOTS.length) + SLOTS.length) % SLOTS.length;
+  let dayLabel = day===0 ? 'Today' : day===-1 ? 'Yesterday' : day===1 ? 'Tomorrow'
+    : new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short'}).format(new Date(Date.now()+day*864e5));
+  return { idx, day, n: idx+1, label: SLOTS[idx].label, dayLabel };
 }
+function viewKind(o){
+  if(o < 0) return 'past';
+  if(o > 0) return 'upcoming';
+  return state.phase==='live' ? 'live' : state.phase==='ended' ? 'past' : 'upcoming';
+}
+const pastCache = {};
+function pastBoard(o){
+  if(pastCache[o]) return pastCache[o];
+  const rr = mulberry32(5000 - o*97), top = 4300 + Math.floor(rr()*1600);
+  const stems = STEMS.slice().sort(()=>rr()-.5);
+  const list = stems.map((s,i)=>{ const raw = s + Math.floor(rr()*90+10);
+    return { id:`p${o}_${i}`, name:mask(raw), init:raw.slice(0,2).toUpperCase(), col:COLS[(i+Math.abs(o))%COLS.length], pts:Math.round(top*Math.pow(.928,i) + rr()*90) }; })
+    .sort((a,b)=>b.pts-a.pts);
+  const rank = MY_PAST_RANKS[-o-1] || 30, k = rank-1;
+  const me = { id:`me${o}`, name:'You', init:'ME', col:'#56E4FF', you:true,
+    pts: k < list.length ? Math.round(((list[k-1]||{pts:list[0].pts+200}).pts + list[k].pts)/2) : Math.round(list[list.length-1].pts * Math.pow(.95, k-list.length+1)) };
+  const out = k < list.length ? [...list.slice(0,k), me, ...list.slice(k)] : list.concat(me);
+  out.myRank = rank; return pastCache[o] = out;
+}
+function boardFor(o){
+  const k = viewKind(o);
+  if(k === 'upcoming') return [];
+  if(o === 0) return [...PLAYERS, ME].sort((a,b)=>b.pts-a.pts);
+  return pastBoard(o);
+}
+const board = () => boardFor(state.lbOff);
+const liveBoard = () => [...PLAYERS, ME].sort((a,b)=>b.pts-a.pts);
 function clockParts(sec){ sec=Math.max(0,sec); return [Math.floor(sec/3600), Math.floor(sec%3600/60), sec%60].map(n=>String(n).padStart(2,'0')); }
 let t0 = performance.now();
 const secsLeft = base => Math.max(0, base - Math.floor((performance.now()-t0)/1000));
@@ -672,25 +727,32 @@ function ukNow(){
   return p.hour*3600 + p.minute*60 + p.second;
 }
 const curSlot = () => { const n = ukNow(); return SLOTS.findIndex(x=>n>=x.s && n<x.e); };
+/* The lobby follows whichever tournament the leaderboard is showing (state.lbOff). */
+function lobbyPhase(){ const k = viewKind(state.lbOff); return k==='live' ? 'live' : k==='past' ? 'ended' : 'upcoming'; }
 function phaseClock(){
-  const n = ukNow(), c = SLOTS[curSlot()], toNext = c.e - n;
-  if(state.phase==='live') return {lbl:'Ends in', s:toNext};
-  if(state.phase==='upcoming') return {lbl:'Starts in', s:toNext};
-  return {lbl:'Next starts in', s:toNext};
+  const n = ukNow(), o = state.lbOff, s = slotAt(o), p = lobbyPhase();
+  if(o === 0){
+    const toNext = SLOTS[curSlot()].e - n;
+    if(p==='live') return {lbl:'Ends in', s:toNext};
+    if(p==='upcoming') return {lbl:'Starts in', s:toNext};
+    return {lbl:'Next starts in', s:toNext};
+  }
+  if(p==='upcoming') return {lbl:'Starts in', s:s.day*86400 + SLOTS[s.idx].s - n};
+  return {lbl:'Ended', s:0, ended:true};
 }
 
 /* ============================================================
    RENDER
    ============================================================ */
 function headerHTML(){
-  const c = phaseClock(), [h,m,s] = clockParts(c.s);
-  const st = state.phase==='live' ? '<span class="dot"></span><span class="status">Live</span>'
-           : state.phase==='upcoming' ? '<span class="dot dot--amber"></span><span class="status">Upcoming</span>'
+  const c = phaseClock(), [h,m,s] = clockParts(c.s), p = lobbyPhase();
+  const st = p==='live' ? '<span class="dot"></span><span class="status">Live</span>'
+           : p==='upcoming' ? '<span class="dot dot--amber"></span><span class="status">Upcoming</span>'
            : '<span class="dot dot--off"></span><span class="status">Ended</span>';
   const mob = state.view==='mobile';
+  const when = c.ended ? `Final standings` : `${c.lbl} <b class="js-hclock">${h}:${m}:${s}</b>`;
   return `<div class="top">
-    
-    <div class="pill">${st}${mob?'':`<span style="opacity:.4">|</span>${c.lbl} <b class="js-hclock">${h}:${m}:${s}</b>`}</div>
+    <div class="pill">${st}${mob?'':`<span style="opacity:.4">|</span>${when}`}</div>
     <div class="pill pill--pl">${ICON.players}<b>${fmt(TOTAL_PLAYERS)}</b>${mob?'':' players in lobby'}</div>
     <div class="sp"></div>
     <button class="iconbtn js-open" data-m="help" aria-label="How to play">${ICON.info}</button>
@@ -705,20 +767,22 @@ function heroHTML(){
 }
 function clockHTML(){
   const c = phaseClock(), [h,m,s] = clockParts(c.s);
+  if(c.ended){ const sl = slotAt(state.lbOff);
+    return `<div class="clock"><span class="clock__lbl">Tournament ${sl.n}</span><div class="clock__ended">Ended</div><span class="clock__when">${sl.dayLabel} · ${sl.label}</span></div>`; }
   return `<div class="clock"><span class="clock__lbl">${c.lbl}</span><div class="clock__row">
       <div class="clock__u"><b class="js-h">${h}</b><small>hrs</small></div><span class="clock__sep">:</span>
       <div class="clock__u"><b class="js-m">${m}</b><small>min</small></div><span class="clock__sep">:</span>
       <div class="clock__u"><b class="js-s">${s}</b><small>sec</small></div></div></div>`;
 }
 function ctaHTML(){
-  const p = state.phase, j = state.joined;
-  if(p==='ended') return `<div class="ctawrap"><button class="cta cta--off" disabled>Tournament ended</button><div class="cta__note">The next tournament opens soon</div></div>`;
-  if(p==='upcoming') return j
-    ? `<div class="ctawrap"><button class="cta cta--off" disabled>Starts soon</button><div class="cta__note">Play free opens when the tournament starts</div></div>`
-    : `<div class="ctawrap"><button class="cta js-join">Join tournament</button><div class="cta__note"><b>Free to join</b> · Min stake ${T.minStake} · 18+</div></div>`;
-  return j
-    ? `<div class="ctawrap"><button class="cta js-play">${ICON.play}Play free</button></div>`
-    : `<div class="ctawrap"><button class="cta js-join">Join tournament</button><div class="cta__note"><b>Free to join</b> · Min stake ${T.minStake} · 18+</div></div>`;
+  const p = lobbyPhase(), o = state.lbOff, sl = slotAt(o);
+  const back = o !== 0 ? `<button class="cta__back js-lbnow">Back to the current tournament</button>` : '';
+  if(p==='ended') return `<div class="ctawrap"><button class="cta cta--off" disabled>Tournament ended</button>${back || '<div class="cta__note">The next tournament opens soon</div>'}</div>`;
+  if(p==='upcoming'){
+    const at = sl.label.split(' – ')[0];
+    return `<div class="ctawrap"><button class="cta cta--off" disabled>Starts ${o===0?'soon':(sl.day===0?'at ':sl.dayLabel.toLowerCase()+' at ')+at}</button>${back || '<div class="cta__note">Play free opens when the tournament starts</div>'}</div>`;
+  }
+  return `<div class="ctawrap"><button class="cta js-play">${ICON.play}Play free</button></div>`;
 }
 function gapText(b,i){
   if(i===0) return `<b>Leading</b>by ${fmt(b[0].pts - b[1].pts)} pts`;
@@ -755,8 +819,9 @@ function upsellHTML(){
 }
 function dockHTML(){
   const c = phaseClock(), [h,m,s] = clockParts(c.s);
+  const when = c.ended ? `<span>Final standings</span>` : `<span>${c.lbl} <b class="js-hclock">${h}:${m}:${s}</b></span>`;
   return `<div class="dock">
-    <div class="dock__info"><span class="dock__b">${ICON.timer}<b>${T.battle} min</b> battle</span><span>${c.lbl} <b class="js-hclock">${h}:${m}:${s}</b></span></div>
+    <div class="dock__info"><span class="dock__b">${ICON.timer}<b>${T.battle} min</b> battle</span>${when}</div>
     ${ctaHTML()}
   </div>`;
 }
@@ -772,17 +837,18 @@ function weaponsHTML(){
   </div>`;
 }
 function timetableHTML(){
-  const ci = curSlot();
+  const ci = curSlot(), sel = slotAt(state.lbOff);
   const items = SLOTS.map((x,i)=>{
     let st, cls;
     if(i < ci){ st='Finished'; cls='done'; }
     else if(i === ci){ if(state.phase==='live'){ st='<span class="dot"></span>Live now'; cls='live'; } else { st='Finished'; cls='done'; } }
     else if(i === ci+1){ st = state.phase==='live' ? 'Next' : '<span class="dot dot--amber"></span>Up next'; cls = state.phase==='live' ? 'next' : 'soon'; }
     else { st='Later'; cls='next'; }
-    return `<li class="slot slot--${cls}"><span class="slot__n">Tournament ${i+1}</span><b class="slot__t">${x.label}</b><span class="slot__s">${st}</span></li>`;
+    const on = sel.day===0 && sel.idx===i;
+    return `<li><button class="slot slot--${cls}${on?' slot--sel':''} js-slot" data-o="${i-ci}" aria-pressed="${on}"><span class="slot__n">Tournament ${i+1}</span><b class="slot__t">${x.label}</b><span class="slot__s">${st}</span></button></li>`;
   }).join('');
   const tmrw = ci===SLOTS.length-1 && state.phase!=='live' ? '<p class="tt__note">Next tournament starts at 12am tomorrow.</p>' : '';
-  return `<div class="panel tt"><div class="tt__head"><h3 class="h howstrip__t">Tournaments run 3 times daily</h3><span class="tt__sub">UK time · free to enter, no buy-in</span></div><p class="tt__desc">Three free tournaments every day, each with a fresh leaderboard and its own prizes. Three chances a day to finish top.</p><ol class="tt__l">${items}</ol>${tmrw}</div>`;
+  return `<div class="panel tt"><div class="tt__head"><h3 class="h howstrip__t">Tournaments run 3 times daily</h3><span class="tt__sub">UK time · free to enter, no buy-in · tap one to view it</span></div><p class="tt__desc">Three free tournaments every day, each with a fresh leaderboard and its own prizes. Three chances a day to finish top.</p><ol class="tt__l">${items}</ol>${tmrw}</div>`;
 }
 function howHTML(){
   return `<div class="panel howstrip"><h3 class="h howstrip__t">How it works</h3><ol class="howstrip__l">
@@ -805,44 +871,49 @@ function rowHTML(p, rank, lead){
 }
 function rowsHTML(){
   const b = board(), lead = b[0];
-  if(state.tab==='me' && state.joined && state.phase!=='upcoming'){
-    const i = b.findIndex(p=>p.you), lo = Math.max(0, i-3), hi = Math.min(b.length, i+4);
-    let h = lo > 0 ? rowHTML(b[0],1,lead) + (lo > 1 ? '<div class="row row--sep">• • •</div>' : '') : '';
-    for(let k=lo;k<hi;k++) h += rowHTML(b[k], k+1, lead);
-    return h;
+  if(!b.length){
+    const s = slotAt(state.lbOff);
+    return `<div class="lbempty"><b>Starts ${s.dayLabel.toLowerCase()} at ${s.label.split(' – ')[0]}</b><span>The leaderboard opens when this tournament goes live. Everyone starts on 0 points.</span></div>`;
   }
-  if(state.tab==='prizes') return '';
-  const n = state.view==='mobile' && !state.more ? 5 : b.length;
+  const n = state.view==='mobile' && !state.more ? 5 : Math.min(40, b.length);
   return b.slice(0,n).map((p,k)=>{
     const sep = (k+1===T.paid && n>T.paid) ? `<div class="cutline"><span>Prize places end here</span></div>` : '';
     return rowHTML(p, k+1, lead) + sep;
   }).join('');
 }
 function pinHTML(){
-  if(state.phase==='upcoming') return '';
-  if(!state.joined){
-    if(state.phase==='ended') return '';
-    return `<div class="pin"><div class="pin__join"><span><b>Top ${T.paid}</b> win free spins. Get on the board.</span><button class="js-join">Join</button></div></div>`;
-  }
-  const b = board(), i = b.findIndex(p=>p.you);
-  return `<div class="pin js-pin">${rowHTML(ME, i+1, b[0])}</div>`;
+  const b = board(); if(!b.length) return '';
+  const i = b.findIndex(p=>p.you); if(i < 0) return '';
+  return `<div class="pin js-pin">${rowHTML(b[i], b.myRank || i+1, b[0])}</div>`;
 }
 function ladderHTML(){
   return `<div class="ladder">${LADDER.map(l=>`<div class="ladder__i${l.from===1?' ladder__i--top':''}"><span>${l.label}</span><b>${l.fs}<small>FS</small></b></div>`).join('')}</div>`;
 }
+function lbNavHTML(){
+  const o = state.lbOff, s = slotAt(o), k = viewKind(o);
+  const st = k==='live' ? '<span class="dot"></span>Live now' : k==='past' ? 'Final standings' : '<span class="dot dot--amber"></span>Up next';
+  return `<div class="lbnav">
+    <button class="lbnav__b js-lbnav" data-d="-1" aria-label="Previous tournament" ${o<=LB_MIN?'disabled':''}>${ICON.chevl}</button>
+    <div class="lbnav__c"><b>${s.dayLabel} · ${s.label}</b><span class="lbnav__s lbnav__s--${k}">Tournament ${s.n} · ${st}</span></div>
+    <button class="lbnav__b js-lbnav" data-d="1" aria-label="Next tournament" ${o>=LB_MAX?'disabled':''}>${ICON.chev}</button>
+  </div>`;
+}
 function leaderboardHTML(){
-  const up = state.phase==='upcoming', meOff = !state.joined || up;
-  const chip = state.phase==='live' ? `<span class="lb__live"><span class="dot"></span>Live</span>`
-    : state.phase==='ended' ? `<span class="lb__live"><span class="dot dot--off"></span>Final</span>`
-    : `<span class="lb__live"><span class="dot dot--amber"></span>Last tournament</span>`;
-  const more = state.view==='mobile' && state.tab==='top' ? `<button class="more js-more">${state.more?'Show top 5':'Show full leaderboard'}</button>` : '';
+  const k = viewKind(state.lbOff);
+  const chip = state.lbOff !== 0 ? `<button class="lb__back js-lbnow">Back to current</button>`
+    : k==='live' ? `<span class="lb__live"><span class="dot"></span>Live</span>`
+    : k==='past' ? `<span class="lb__live"><span class="dot dot--off"></span>Final</span>`
+    : `<span class="lb__live"><span class="dot dot--amber"></span>Upcoming</span>`;
+  const b = board();
+  const more = state.view==='mobile' && state.tab==='top' && b.length > 5 ? `<button class="more js-more">${state.more?'Show top 5':'Show full leaderboard'}</button>` : '';
+  const won = k==='past' ? 'Won' : 'Prize';
   return `<div class="panel lb">
     <div class="lb__head"><h2 class="h lb__title">Leaderboard</h2>${chip}</div>
+    ${lbNavHTML()}
     <div class="lb__prize"><span>Prizes</span><b>Up to ${T.top} free spins</b><em>Top ${T.paid} win</em></div>
-    ${up?'<div class="lb__sub">Resets when the next tournament starts. This is how the last one finished.</div>':''}
-    <div class="tabs"><button class="js-tab ${state.tab==='top'||(meOff&&state.tab==='me')?'on':''}" data-tab="top">Top 40</button><button class="js-tab ${state.tab==='prizes'?'on':''}" data-tab="prizes">Prizes</button></div>
+    <div class="tabs"><button class="js-tab ${state.tab==='top'?'on':''}" data-tab="top">Top 40</button><button class="js-tab ${state.tab==='prizes'?'on':''}" data-tab="prizes">Prizes</button></div>
     ${state.tab==='prizes' ? `<div class="rows">${ladderHTML()}<p class="ladder__note">Free spins land on Fishin' Frenzy when the tournament ends.</p></div>` :
-    `<div class="thead"><span>#</span><span>Player</span><span>Points</span><span>Prize</span></div>
+    `<div class="thead"><span>#</span><span>Player</span><span>Points</span><span>${won}</span></div>
     <div class="rows js-rows">${rowsHTML()}</div>
     ${more}${pinHTML()}`}
   </div>`;
@@ -885,14 +956,7 @@ const BATTLES = Array.from({length:6}, (_,i)=>{
   const last = pts - you; add('You','Spin win', last);
   return { time:`${String(Math.floor(mins/60)).padStart(2,'0')}:${String(mins%60).padStart(2,'0')}`, place, pts, used, opps:[o1,o2], ev };
 });
-const PAST = [
-  {when:'Today', slot:'12am – 11:59am', rank:14, fs:10},
-  {when:'Yesterday', slot:'6pm – 11:59pm', rank:37, fs:0},
-  {when:'Yesterday', slot:'12pm – 5:59pm', rank:8, fs:25},
-  {when:'Yesterday', slot:'12am – 11:59am', rank:52, fs:0},
-  {when:'Sat 28 Nov', slot:'6pm – 11:59pm', rank:3, fs:75},
-  {when:'Sat 28 Nov', slot:'12pm – 5:59pm', rank:21, fs:0},
-];
+const pastList = () => MY_PAST_RANKS.map((rank,i)=>{ const s = slotAt(-(i+1)); return {when:s.dayLabel, slot:s.label, rank, fs:prizeFor(rank)}; });
 const ORD = n => n + (['th','st','nd','rd'][(n%100-20)%10] || ['th','st','nd','rd'][n%100] || 'th');
 
 function menuHTML(){
@@ -934,7 +998,7 @@ function prizesBody(){
   return `${ladderHTML()}<p class="mfoot">Free spins land on Fishin' Frenzy when the tournament ends. Each of the 3 daily tournaments has its own prizes.</p>`;
 }
 function historyBody(){
-  const best = Math.max(...BATTLES.map(b=>b.pts)), won7 = PAST.reduce((a,p)=>a+p.fs,0);
+  const best = Math.max(...BATTLES.map(b=>b.pts)), won7 = pastList().reduce((a,p)=>a+p.fs,0);
   const tabs = `<div class="tabs mtabs"><button class="js-htab ${state.htab==='battles'?'on':''}" data-t="battles">This tournament</button><button class="js-htab ${state.htab==='past'?'on':''}" data-t="past">Past tournaments</button></div>`;
   const sum = `<div class="hsum">
       <div><i>Battles</i><b>${BATTLES.length}</b></div>
@@ -944,7 +1008,7 @@ function historyBody(){
   let list;
   if(state.htab==='past'){
     list = `<div class="hl"><div class="hr hr--hd hr--past"><span>Tournament</span><span>Finished</span><span>Prize</span></div>
-      ${PAST.map(p=>`<div class="hr hr--past"><span><b>${p.when}</b><small>${p.slot}</small></span><span class="pl ${p.rank<=T.paid?'pl--w':''}">${ORD(p.rank)}</span><span class="hpz">${p.fs?p.fs+'<small>FS</small>':'—'}</span></div>`).join('')}</div>`;
+      ${pastList().map(p=>`<div class="hr hr--past"><span><b>${p.when}</b><small>${p.slot}</small></span><span class="pl ${p.rank<=T.paid?'pl--w':''}">${ORD(p.rank)}</span><span class="hpz">${p.fs?p.fs+'<small>FS</small>':'—'}</span></div>`).join('')}</div>`;
   } else {
     list = `<div class="hl"><div class="hr hr--hd"><span>Time</span><span>Battle</span><span>Weapons</span><span>Points</span><span></span></div>
       ${BATTLES.slice().reverse().map((b,ri)=>{ const i = BATTLES.length-1-ri, open = state.hrow===i;
@@ -971,7 +1035,8 @@ function renderSheet(){
 
 /* ---------- live: clock + leaderboard ---------- */
 function tickClock(){
-  const c = phaseClock(), [h,m,s] = clockParts(c.s);
+  const c = phaseClock(); if(c.ended) return;
+  const [h,m,s] = clockParts(c.s);
   const set = (sel,v)=>document.querySelectorAll(sel).forEach(e=>{ if(e.textContent!==v) e.textContent=v; });
   set('.js-h',h); set('.js-m',m); set('.js-s',s); set('.js-hclock',`${h}:${m}:${s}`);
 }
@@ -1048,7 +1113,7 @@ document.addEventListener('click', e=>{
     const k = seg.parentElement.dataset.k, v = seg.dataset.v;
     seg.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b===seg));
     if(k==='joined') state.joined = v==='1'; else state[k] = v;
-    if(k==='phase'){ t0 = performance.now(); state.tab='top'; }
+    if(k==='phase'){ t0 = performance.now(); state.tab='top'; state.lbOff = 0; state.more = false; }
     if(k==='view'){ layout(); buildFx(); $('#scroller').scrollTop=0; }
     render(); return;
   }
@@ -1062,6 +1127,11 @@ document.addEventListener('click', e=>{
   if(e.target.closest('.js-play')){ toast("Opens Fishin' Frenzy in tournament mode"); return; }
   const tab = e.target.closest('.js-tab');
   if(tab && !tab.disabled){ state.tab = tab.dataset.tab; render(); return; }
+  const nb = e.target.closest('.js-lbnav');
+  if(nb && !nb.disabled){ state.lbOff = Math.max(LB_MIN, Math.min(LB_MAX, state.lbOff + +nb.dataset.d)); state.more = false; render(); return; }
+  const sb = e.target.closest('.js-slot');
+  if(sb){ state.lbOff = Math.max(LB_MIN, Math.min(LB_MAX, +sb.dataset.o)); state.more = false; state.tab = 'top'; render(); return; }
+  if(e.target.closest('.js-lbnow')){ state.lbOff = 0; state.more = false; render(); return; }
   const wb = e.target.closest('.js-weapon');
   if(wb){ state.weapon = wb.dataset.w; const sl = $('.js-wrow')?.scrollLeft; render(); if(sl!=null && $('.js-wrow')) $('.js-wrow').scrollLeft = sl; return; }
   if(e.target.closest('.js-more')){ state.more = !state.more; render(); return; }
